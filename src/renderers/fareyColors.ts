@@ -9,9 +9,9 @@ import type { Triangulation } from "../math/triangulation";
 export const fareyPalette = ["#197d9a", "#a65732", "#9450a1", "#e4bf66"];
 export const FAREY_FILL_OPACITY = 0.3;
 export const fareyEdgeStyle = {
-  color: "#879a9165",
-  width: 1,
-  currentColor: "#425b48",
+  color: "#425B48",
+  width: 1.7,
+  currentColor: "#425B48",
   currentWidth: 1.7,
   selectedWidth: 2.5,
   neighborWidth: 1.4,

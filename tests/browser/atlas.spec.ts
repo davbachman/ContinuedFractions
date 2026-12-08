@@ -392,7 +392,10 @@ test("modular overlay refines during zoom and stays independent of Farey and For
   page.on("pageerror", (e) => errors.push(e.message));
   const canvas = page.getByRole("img", { name: /Upper half-plane/ });
   await page.getByRole("checkbox", { name: "Modular domains" }).check();
-  await page.getByRole("checkbox", { name: "Farey edges" }).uncheck();
+  await page
+    .locator(".overlay-bar")
+    .getByRole("checkbox", { name: "Farey edges", exact: true })
+    .uncheck();
   await page.getByRole("checkbox", { name: "Ford circles" }).uncheck();
   const scrub = page.getByRole("slider", { name: "Scrub trajectory" });
   for (const time of ["0", "4", "8"]) {

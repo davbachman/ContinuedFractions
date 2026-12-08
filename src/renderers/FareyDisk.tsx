@@ -328,6 +328,22 @@ export function FareyDisk({
             ))}
           </g>
         )}
+        {torusLift !== undefined && (
+          <g
+            transform={transform}
+            pointerEvents="none"
+            data-disk-domains="true"
+          >
+            {domains.map((d, i) => (
+              <path
+                key={i}
+                d={d.fill}
+                fill={torusDomainColor(d.sheet)}
+                fillOpacity={DOMAIN_FILL_OPACITY}
+              />
+            ))}
+          </g>
+        )}
         {overlays.farey && (
           <g
             data-disk-farey="true"
@@ -343,22 +359,6 @@ export function FareyDisk({
                 data-farey-edge={id}
                 d={edgePath(a, b)}
                 vectorEffect="non-scaling-stroke"
-              />
-            ))}
-          </g>
-        )}
-        {torusLift !== undefined && (
-          <g
-            transform={transform}
-            pointerEvents="none"
-            data-disk-domains="true"
-          >
-            {domains.map((d, i) => (
-              <path
-                key={i}
-                d={d.fill}
-                fill={torusDomainColor(d.sheet)}
-                fillOpacity={DOMAIN_FILL_OPACITY}
               />
             ))}
           </g>

@@ -1017,7 +1017,7 @@ function ComparisonPane({
                     setOverlays((v) => ({
                       ...v,
                       modular: true,
-                      farey: false,
+                      farey: true,
                       ford: false,
                     }))
                   }
@@ -1110,7 +1110,12 @@ function ComparisonPane({
                 onEndpointEnd={p.rectangle.onEnd}
               />
             )}
-            {overlays.modular && <DomainEdgeLegend />}
+            {(overlays.modular || overlays.farey) && (
+              <DomainEdgeLegend
+                domain={overlays.modular}
+                farey={overlays.farey}
+              />
+            )}
           </>
         )}
         {(pane.kind === "orbifold" || pane.kind === "torus") &&
@@ -1121,6 +1126,7 @@ function ComparisonPane({
             </p>
           ) : pane.kind === "orbifold" ? (
             <Quotient
+              crossings={p.math.farey.crossings}
               domainFocus={focus}
               selectedRun={selectedRun}
               alpha={approximate(p.scene.spec)}
@@ -1132,6 +1138,7 @@ function ComparisonPane({
           ) : (
             <>
               <ModularTorus
+                crossings={p.math.farey.crossings}
                 domainFocus={focus}
                 selectedRun={selectedRun}
                 lift={pane.lift}

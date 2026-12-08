@@ -1061,7 +1061,12 @@ export default function App() {
                     onEndpointEnd={endEndpointDrag}
                   />
                 )}
-                {scene.overlays.modular && <DomainEdgeLegend />}
+                {(scene.overlays.modular || scene.overlays.farey) && (
+                  <DomainEdgeLegend
+                    domain={scene.overlays.modular}
+                    farey={scene.overlays.farey}
+                  />
+                )}
                 {quotientView === "torus" && (
                   <p className="topology-note">
                     Light domain fills match the six sheets of the punctured
@@ -1125,6 +1130,7 @@ export default function App() {
                   </p>
                 ) : quotientView === "torus" ? (
                   <ModularTorus
+                    crossings={math.farey.crossings}
                     lift={torusLift}
                     onLiftChange={setTorusLift}
                     alpha={alpha}
@@ -1135,6 +1141,7 @@ export default function App() {
                   />
                 ) : (
                   <Quotient
+                    crossings={math.farey.crossings}
                     alpha={alpha}
                     time={scene.time}
                     segments={math.quotient.segments}

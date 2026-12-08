@@ -1,4 +1,12 @@
 import { visualColors } from "./visualColors";
+import type { Crossing } from "../math/farey";
+import { fareyEdgeStyle } from "./fareyColors";
+import {
+  orbifoldFareyRay,
+  surfaceFareyWidth,
+  FareyCrossingCue,
+  FareyCodingExplanation,
+} from "./surfaceFarey";
 import type { DomainFocus } from "./domainFocus";
 import { useSurfaceRotation, rotationHint } from "./useSurfaceRotation";
 import type { SelectedRun } from "./selectedRun";
@@ -20,6 +28,7 @@ type Props = {
   segments: readonly Segment[];
   onSeek: (t: number) => void;
   limited: boolean;
+  crossings: readonly Crossing[];
 };
 export function Quotient({
   alpha,
@@ -29,11 +38,13 @@ export function Quotient({
   limited,
   selectedRun,
   domainFocus,
+  crossings,
 }: Props) {
   const id = useId();
   const [mode, setMode] = useState<"folded" | "schematic">("folded"),
     [rotation, setRotation] = useState(-0.4),
-    [roll, setRoll] = useState(0);
+    [roll, setRoll] = useState(0),
+    [farey, setFarey] = useState(true);
   const rotationControls = useSurfaceRotation(
     rotation,
     setRotation,
@@ -159,6 +170,16 @@ export function Quotient({
           Schematic 3D
         </button>
       </div>
+      <div className="topology-options">
+        <label>
+          <input
+            type="checkbox"
+            checked={farey}
+            onChange={(e) => setFarey(e.target.checked)}
+          />
+          Farey edges
+        </label>
+      </div>
       <div className="quotient-plot">
         <svg
           {...rotationControls}
@@ -208,12 +229,23 @@ export function Quotient({
                 strokeWidth={domainFocus?.seam === "S" ? 5 : 2}
                 fill="none"
               />
+              {farey && (
+                <path
+                  data-projected-farey-edge={0}
+                  d={`M190 43 L190 ${project({ x: 0, y: 1 }).y}`}
+                  stroke={fareyEdgeStyle.color}
+                  strokeWidth={surfaceFareyWidth}
+                  fill="none"
+                >
+                  <title>Farey edge: x = 0, y ≥ 1 · order 2 to cusp</title>
+                </path>
+              )}
               <text x="190" y="32" className="svg-muted" textAnchor="middle">
                 one cusp · y → ∞
               </text>
               <path d="M190 57v-14m-4 4 4-4 4 4" stroke="#8a9488" fill="none" />
               <text
-                x="190"
+                x="230"
                 y="170"
                 className="domain-letter"
                 textAnchor="middle"
@@ -251,7 +283,7 @@ export function Quotient({
                       stroke="#8a7497"
                     />
                     <text
-                      x={s.x + (i === 1 ? 13 : i === 2 ? -13 : 0)}
+                      x={s.x + (i === 1 ? 13 : i === 2 ? -13 : 13)}
                       y={s.y - 12}
                       className="svg-muted"
                       textAnchor="middle"
@@ -325,6 +357,16 @@ export function Quotient({
                     ...edge,
                     width: domainFocus?.seam === edge.side ? 5 : edge.width,
                   })),
+                  ...(farey
+                    ? [
+                        {
+                          fareyEdge: 0,
+                          points: orbifoldFareyRay.map(schematic),
+                          color: fareyEdgeStyle.color,
+                          width: surfaceFareyWidth,
+                        },
+                      ]
+                    : []),
                   ...(selectedRun?.segments.map((s) => ({
                     points: s.points.map(schematic),
                     color: selectedRun.color,
@@ -380,6 +422,13 @@ export function Quotient({
               </text>
             </>
           )}
+          {farey && (mode !== "folded" || point.y >= 20) && (
+            <FareyCrossingCue
+              crossings={crossings}
+              time={time}
+              point={mode === "folded" ? point : schematic(p)}
+            />
+          )}
           {selectedRun && (
             <text
               x={14}
@@ -401,14 +450,27 @@ export function Quotient({
         </svg>
       </div>
       {mode === "schematic" && <p className="rotation-hint">{rotationHint}</p>}
-      <DomainEdgeLegend />
+      <DomainEdgeLegend farey={farey} />
       <div className="quotient-caption">
         {limited
           ? "Precision limit: the verified trace ends before the requested cutoff."
           : mode === "folded"
             ? "Paired boundaries are the same points. The trace splits at every seam."
             : "Translucent surface: faint curve segments pass behind it. The Euclidean shape is schematic, not the hyperbolic metric."}
+        {farey &&
+          " Green edge + blue/orange seams bound two reflection triangles."}
       </div>
+      <details className="workspace-details">
+        <summary>Farey triangles &amp; continued fractions</summary>
+        <p className="quotient-caption">
+          The green geodesic joins the order-two cone point to the cusp: x = 0,
+          y ≥ 1 in ℱ. Together with the blue T and orange S seams, it bounds two
+          reflection triangles, each with angles 0, π/2, π/3. Their green sides
+          are projections of Farey edges; the seams are the other sides, not
+          additional Farey crossings.
+        </p>
+        <FareyCodingExplanation />
+      </details>
       <details className="matrix-details">
         <summary>
           Inspect transformation <span>PSL(2, ℤ)</span>

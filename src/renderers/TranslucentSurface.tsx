@@ -6,6 +6,8 @@ export type SurfaceLine = {
   color: string;
   width: number;
   side?: "T" | "S";
+  fareyEdge?: number;
+  sheet?: number;
   onSelect?: (event: MouseEvent<SVGPathElement>) => void;
   trail?: boolean;
   selectedRun?: number;
@@ -130,6 +132,8 @@ export function TranslucentSurface({
           <path
             key={f.key}
             data-domain-side={f.line.side}
+            data-projected-farey-edge={f.line.fareyEdge}
+            data-farey-sheet={f.line.sheet}
             data-surface-trail={f.line.trail || undefined}
             data-selected-run={f.line.selectedRun}
             data-surface-front={foreground}

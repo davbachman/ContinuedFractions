@@ -1,4 +1,12 @@
 import { visualColors } from "./visualColors";
+import type { Crossing } from "../math/farey";
+import { fareyEdgeStyle } from "./fareyColors";
+import {
+  torusFareyRays,
+  surfaceFareyWidth,
+  FareyCrossingCue,
+  FareyCodingExplanation,
+} from "./surfaceFarey";
 import type { DomainFocus } from "./domainFocus";
 import { useSurfaceRotation, rotationHint } from "./useSurfaceRotation";
 import { rollCameraPoint } from "./geometry";
@@ -54,6 +62,7 @@ export function ModularTorus({
   onLiftChange,
   selectedRun,
   domainFocus,
+  crossings,
 }: {
   alpha: number;
   time: number;
@@ -64,11 +73,13 @@ export function ModularTorus({
   onLiftChange: (lift: number) => void;
   selectedRun?: SelectedRun;
   domainFocus?: DomainFocus;
+  crossings: readonly Crossing[];
 }) {
   const [mode, setMode] = useState<"flat" | "surface">("flat"),
     [rotation, setRotation] = useState(-0.6),
     [roll, setRoll] = useState(0),
     [edges, setEdges] = useState(true),
+    [farey, setFarey] = useState(true),
     [trail, setTrail] = useState(true),
     [labels, setLabels] = useState(true);
   const rotationControls = useSurfaceRotation(
@@ -233,6 +244,14 @@ export function ModularTorus({
         <label>
           <input
             type="checkbox"
+            checked={farey}
+            onChange={(e) => setFarey(e.target.checked)}
+          />
+          Farey edges
+        </label>
+        <label>
+          <input
+            type="checkbox"
             checked={trail}
             onChange={(e) => setTrail(e.target.checked)}
           />
@@ -323,6 +342,23 @@ export function ModularTorus({
                   </g>
                 );
               })}
+            {farey &&
+              torusFareyRays.map((ray) => (
+                <path
+                  key={ray.sheet}
+                  data-projected-farey-edge={ray.edge}
+                  data-farey-sheet={ray.sheet}
+                  d={svgPath(ray.points.map((p) => project(p, ray.sheet)))}
+                  fill="none"
+                  stroke={fareyEdgeStyle.color}
+                  strokeWidth={surfaceFareyWidth}
+                >
+                  <title>
+                    Farey edge {ray.edge + 1}: sheets {ray.sheet} and{" "}
+                    {ray.pairedSheet} join across opposite sides
+                  </title>
+                </path>
+              ))}
             <circle
               cx={190}
               cy={190}
@@ -361,6 +397,21 @@ export function ModularTorus({
               lines={[
                 ...(edges ? surfaceEdges : []),
                 ...activeBoundary,
+                ...(farey
+                  ? torusFareyRays.map((ray) => ({
+                      fareyEdge: ray.edge,
+                      sheet: ray.sheet,
+                      points: ray.points.map((p) =>
+                        surfaceProjection(
+                          coverSurface(p, ray.sheet),
+                          rotation,
+                          roll,
+                        ),
+                      ),
+                      color: fareyEdgeStyle.color,
+                      width: surfaceFareyWidth,
+                    }))
+                  : []),
                 ...(trail ? surfaceTrail : []),
                 ...(selectedRun?.segments.map((s) => ({
                   points: s.points.map((p) =>
@@ -381,7 +432,7 @@ export function ModularTorus({
         )}
         {labels &&
           [0, 1, 2, 3, 4, 5].map((j) => {
-            const a = project({ x: 0, y: 1 / 0.65 }, j);
+            const a = project({ x: 0.2, y: 1 / 0.65 }, j);
             return (
               <text
                 key={j}
@@ -448,6 +499,9 @@ export function ModularTorus({
           stroke="white"
           strokeWidth={2}
         />
+        {farey && (
+          <FareyCrossingCue crossings={crossings} time={time} point={current} />
+        )}
         {selectedRun && (
           <text
             x={14}
@@ -468,10 +522,11 @@ export function ModularTorus({
         )}
       </svg>
       {mode === "surface" && <p className="rotation-hint">{rotationHint}</p>}
-      {edges && <DomainEdgeLegend />}
+      {(edges || farey) && <DomainEdgeLegend domain={edges} farey={farey} />}
       <p className="quotient-caption">
         Sheet {sheet} · outlined domain contains the moving point.
         {domainFocus?.seam ? ` ${domainFocus.seam} seam.` : ""}
+        {farey && " Three green edges bound two ideal Farey triangles."}
       </p>
       <details className="workspace-details">
         <summary>About this cover</summary>
@@ -497,8 +552,14 @@ export function ModularTorus({
         <p className="quotient-caption">
           Opposite outer hexagon edges are identified. This is the commutator
           cover, not Γ(2). Six full modular domains; twelve reflection
-          triangles. Schematic geometry, not an isometric embedding.
+          triangles. The six green half-edges meet in opposite-side pairs (0
+          with 3, 1 with 4, 2 with 5), forming three ideal edges from the
+          puncture back to itself. They bound two ideal Farey triangles; the
+          blue and orange seams subdivide their interiors. Schematic geometry,
+          not an isometric embedding. The small cutaway truncates the displayed
+          cusp, not the mathematical edges.
         </p>
+        <FareyCodingExplanation />
         <p className="quotient-caption">
           The endpoint α is not a homology slope on this torus. A cusp-to-cusp
           trajectory is not automatically simple or closed.
