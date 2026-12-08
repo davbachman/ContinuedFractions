@@ -2,7 +2,6 @@ import { expect, test } from "@playwright/test";
 import { parseInput } from "../../src/math/continuedFraction";
 import { derive } from "../../src/math/trajectory";
 import { fareyEdgeId, fareyEdgeStyle } from "../../src/renderers/fareyColors";
-import { stageColor } from "../../src/renderers/dissectionColors";
 
 for (const diskSide of ["Left", "Right"]) {
   test(`Farey edges and coefficient highlights agree with the disk on the ${diskSide.toLowerCase()}`, async ({
@@ -39,7 +38,7 @@ for (const diskSide of ["Left", "Right"]) {
           .getImageData(0, 0, node.width, node.height).data;
         let count = 0;
         for (let i = 0; i < data.length; i += 4)
-          if (data[i] === 101 && data[i + 1] === 137 && data[i + 2] === 171)
+          if (data[i] === 66 && data[i + 1] === 91 && data[i + 2] === 72)
             count++;
         return count;
       });
@@ -62,8 +61,9 @@ for (const diskSide of ["Left", "Right"]) {
     ).toEqual(expected);
     await expect(disk.locator('[data-farey-run="2"]')).toHaveAttribute(
       "stroke",
-      stageColor(2),
+      fareyEdgeStyle.color,
     );
+    expect(fareyEdgeStyle.selectedWidth).toBeGreaterThan(fareyEdgeStyle.width);
     await expect(disk.locator('[data-farey-run="2"]')).toHaveAttribute(
       "stroke-width",
       String(fareyEdgeStyle.selectedWidth),

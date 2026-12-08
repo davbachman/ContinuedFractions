@@ -13,7 +13,7 @@ export const fareyEdgeStyle = {
   width: 1.7,
   currentColor: "#425B48",
   currentWidth: 1.7,
-  selectedWidth: 2.5,
+  selectedWidth: 3.2,
   neighborWidth: 1.4,
 };
 export const fareyEdgeId = (a: Rational, b: Rational) =>

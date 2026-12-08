@@ -510,7 +510,7 @@ export function FareyDisk({
             data-farey-run={term}
             transform={transform}
             fill="none"
-            stroke={stageColor(term)}
+            stroke={fareyEdgeStyle.color}
             strokeWidth={fareyEdgeStyle.selectedWidth}
             pointerEvents="none"
           >

@@ -289,7 +289,7 @@ test("Farey crossing highlights obey each pane's Farey edges toggle while seekin
         .getImageData(0, 0, node.width, node.height).data;
       let count = 0;
       for (let i = 0; i < pixels.length; i += 4)
-        if (pixels[i] === 101 && pixels[i + 1] === 137 && pixels[i + 2] === 171)
+        if (pixels[i] === 66 && pixels[i + 1] === 91 && pixels[i + 2] === 72)
           count++;
       return count;
     });

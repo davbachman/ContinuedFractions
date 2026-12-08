@@ -444,7 +444,7 @@ export function HalfPlane({
         edge(
           value(e.left),
           value(e.right),
-          stageColor(selectedTerm),
+          fareyEdgeStyle.color,
           fareyEdgeStyle.selectedWidth,
         );
     if (flipPath) {
