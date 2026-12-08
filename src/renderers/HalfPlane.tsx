@@ -503,7 +503,7 @@ export function HalfPlane({
         ctx.strokeStyle = "#fffdf7";
         ctx.lineWidth = 8;
         ctx.stroke();
-        ctx.strokeStyle = selectedRun.color;
+        ctx.strokeStyle = visualColors.trail;
         ctx.lineWidth = 5;
         ctx.stroke();
         for (const t of [

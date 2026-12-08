@@ -90,22 +90,37 @@ test("coefficient selection seeks and highlights folded and 3D quotient runs, an
   await expect(
     page.getByRole("slider", { name: "Scrub trajectory" }),
   ).not.toHaveValue("0");
+  await expect(
+    right(page).locator('[data-selected-run="2"]').first(),
+  ).toHaveAttribute("stroke", "#c7744d");
   await right(page)
     .getByRole("button", { name: "Torus 3D", exact: true })
     .click();
   await expect(
     right(page).locator('[data-selected-run="2"]').first(),
   ).toBeAttached();
+  await expect(
+    right(page).locator('[data-selected-run="2"]').first(),
+  ).toHaveAttribute("stroke", "#c7744d");
   await choose(page, "Right", "orbifold");
   await expect(
     right(page).locator('[data-selected-run="2"]').first(),
   ).toBeVisible();
+  await expect(
+    right(page).locator('[data-selected-run="2"]').first(),
+  ).toHaveAttribute("stroke", "#c7744d");
   await right(page)
     .getByRole("button", { name: "Schematic 3D", exact: true })
     .click();
   await expect(
     right(page).locator('[data-selected-run="2"]').first(),
   ).toBeAttached();
+  await expect(
+    right(page).locator('[data-selected-run="2"]').first(),
+  ).toHaveAttribute("stroke", "#c7744d");
+  await expect(
+    right(page).locator('[data-selected-run="2"]').first(),
+  ).toHaveAttribute("stroke-width", "4");
   await right(page).focus();
   await page.keyboard.press("ArrowRight");
   await expect(

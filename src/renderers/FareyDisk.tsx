@@ -636,7 +636,7 @@ export function FareyDisk({
                     d={`M${a.x} ${a.y}` + diskGeodesic(a, b)}
                     transform={transform}
                     fill="none"
-                    stroke={selectedRun.color}
+                    stroke={visualColors.trail}
                     strokeWidth={5}
                     vectorEffect="non-scaling-stroke"
                     pointerEvents="none"
@@ -650,7 +650,7 @@ export function FareyDisk({
                       cy={185 + 145 * p.y}
                       r={3}
                       fill="#fffdf7"
-                      stroke={selectedRun.color}
+                      stroke={visualColors.trail}
                       strokeWidth={1.5}
                       pointerEvents="none"
                     />

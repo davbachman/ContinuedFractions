@@ -304,7 +304,7 @@ export function Quotient({
                     data-selected-run={selectedRun.term}
                     d={path(s.points.map(project))}
                     fill="none"
-                    stroke={selectedRun.color}
+                    stroke={visualColors.trail}
                     strokeWidth={4}
                     onClick={(event) => selectTracePoint(event, s.points)}
                   />
@@ -373,7 +373,7 @@ export function Quotient({
                     : []),
                   ...(selectedRun?.segments.map((s) => ({
                     points: s.points.map(schematic),
-                    color: selectedRun.color,
+                    color: visualColors.trail,
                     width: 4,
                     selectedRun: selectedRun.term,
                     onSelect: (event: MouseEvent<SVGPathElement>) =>

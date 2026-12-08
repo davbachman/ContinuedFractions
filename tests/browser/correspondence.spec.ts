@@ -96,7 +96,7 @@ test("finite approximation depth stays separate from coefficient inspection and 
   ).toBe(true);
 });
 
-test("rational inspection and coefficient-colored runs agree between both plane models", async ({
+test("rational inspection and thick red selected runs agree between both plane models", async ({
   page,
 }) => {
   await page.goto("/?left=h2&right=farey");
@@ -111,7 +111,10 @@ test("rational inspection and coefficient-colored runs agree between both plane 
   await expect(page.locator('g[data-inspected-rational="1/3"]')).toBeVisible();
   await expect(
     page.locator('[data-trajectory-run="2"] path').last(),
-  ).toHaveAttribute("stroke", "#6589ab");
+  ).toHaveAttribute("stroke", "#c7744d");
+  await expect(
+    page.locator('[data-trajectory-run="2"] path').last(),
+  ).toHaveAttribute("stroke-width", "5");
   await pane(page, "Right")
     .getByRole("button", { name: "Inspect Ford circle 0", exact: true })
     .focus();

@@ -440,7 +440,7 @@ export function ModularTorus({
                       roll,
                     ),
                   ),
-                  color: selectedRun.color,
+                  color: visualColors.trail,
                   width: 4,
                   selectedRun: selectedRun.term,
                   onSelect: () => onSeek((s.start + s.end) / 2),
@@ -496,7 +496,7 @@ export function ModularTorus({
                 s.points.map((p) => project(p, coverSheet(s.matrix, lift))),
               )}
               fill="none"
-              stroke={selectedRun.color}
+              stroke={visualColors.trail}
               strokeWidth={4}
               onClick={() => onSeek((s.start + s.end) / 2)}
             />
@@ -559,8 +559,8 @@ export function ModularTorus({
           ))}
         </div>
         <p className="quotient-caption">
-          Muted fills identify cover sheets; the highlighted curve uses the
-          selected coefficient’s color.
+          Muted fills identify cover sheets. The geodesic stays red; a thicker
+          segment marks the selected coefficient’s interval.
         </p>
         <p className="quotient-caption">
           Sheet {sheet} · χ(T)=1, χ(S)=3 · one cusp of width 6 · genus 1.{" "}
