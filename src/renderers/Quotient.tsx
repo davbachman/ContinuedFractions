@@ -9,7 +9,11 @@ import {
 } from "./surfaceFarey";
 import type { DomainFocus } from "./domainFocus";
 import { useSurfaceRotation, rotationHint } from "./useSurfaceRotation";
-import type { SelectedRun } from "./selectedRun";
+import {
+  type SelectedRun,
+  playbackRunParts,
+  runPreviewCaption,
+} from "./selectedRun";
 import { useMemo, useState, useId, type MouseEvent } from "react";
 import { type Segment, apply, tangent, reduce } from "../math/modular";
 import { heightAt } from "../math/trajectory";
@@ -56,6 +60,11 @@ export function Quotient({
     -0.4,
     roll,
     setRoll,
+  );
+  const selectedParts = playbackRunParts(
+    selectedRun?.segments ?? [],
+    alpha,
+    time,
   );
   const active = segments.find((s) => time >= s.start && time <= s.end),
     z = { x: alpha, y: heightAt(time) },
@@ -298,14 +307,17 @@ export function Quotient({
                 );
               })}
               <g clipPath={`url(#${id}-quotient-clip)`}>
-                {selectedRun?.segments.map((s, i) => (
+                {selectedParts.map((s, i) => (
                   <path
                     key={`selected-${i}`}
-                    data-selected-run={selectedRun.term}
+                    data-selected-run={selectedRun?.term}
+                    data-run-phase={s.future ? "future" : "traveled"}
                     d={path(s.points.map(project))}
                     fill="none"
                     stroke={visualColors.trail}
-                    strokeWidth={4}
+                    strokeWidth={s.future ? 2 : 4}
+                    strokeDasharray={s.future ? "4 4" : undefined}
+                    strokeOpacity={s.future ? 0.45 : undefined}
                     onClick={(event) => selectTracePoint(event, s.points)}
                   />
                 ))}
@@ -371,14 +383,16 @@ export function Quotient({
                         },
                       ]
                     : []),
-                  ...(selectedRun?.segments.map((s) => ({
+                  ...selectedParts.map((s) => ({
                     points: s.points.map(schematic),
                     color: visualColors.trail,
-                    width: 4,
-                    selectedRun: selectedRun.term,
+                    width: s.future ? 2 : 4,
+                    dash: s.future ? [4, 4] : [],
+                    futureRun: s.future,
+                    selectedRun: selectedRun?.term,
                     onSelect: (event: MouseEvent<SVGPathElement>) =>
                       selectTracePoint(event, s.points),
-                  })) ?? []),
+                  })),
                   ...drawable.map(({ points }) => ({
                     points: points.map(schematic),
                     color: visualColors.trail,
@@ -455,6 +469,7 @@ export function Quotient({
       </div>
       {mode === "schematic" && <p className="rotation-hint">{rotationHint}</p>}
       <DomainEdgeLegend farey={farey} />
+      {selectedRun && <p className="quotient-caption">{runPreviewCaption}</p>}
       <div className="quotient-caption">
         {limited
           ? "Precision limit: the verified trace ends before the requested cutoff."

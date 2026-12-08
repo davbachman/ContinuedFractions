@@ -120,7 +120,7 @@ test("coefficient selection seeks and highlights folded and 3D quotient runs, an
   ).toHaveAttribute("stroke", "#c7744d");
   await expect(
     right(page).locator('[data-selected-run="2"]').first(),
-  ).toHaveAttribute("stroke-width", "4");
+  ).toHaveAttribute("stroke-dasharray", "4 4");
   await right(page).focus();
   await page.keyboard.press("ArrowRight");
   await expect(

@@ -3,6 +3,41 @@ import { apply, type Segment } from "../math/modular";
 import type { Crossing } from "../math/farey";
 import { heightAt } from "../math/trajectory";
 export type SelectedRun = { segments: Segment[]; term: number; color: string };
+/** Split the inspection overlay at the playback head, within each modular chart.
+ * Future chart visits are a preview, not part of the traveled geodesic.
+ */
+export function playbackRunParts(
+  segments: readonly Segment[],
+  alpha: number,
+  time: number,
+) {
+  return segments.flatMap((segment) =>
+    [false, true].flatMap((future) => {
+      const start = future ? Math.max(time, segment.start) : segment.start;
+      const end = future ? segment.end : Math.min(time, segment.end);
+      if (end - start < 1e-10) return [];
+      const at = (t: number) => ({
+        ...apply(segment.matrix, { x: alpha, y: heightAt(t) }),
+        time: t,
+      });
+      return [
+        {
+          ...segment,
+          start,
+          end,
+          points: [
+            at(start),
+            ...segment.points.filter((p) => p.time > start && p.time < end),
+            at(end),
+          ],
+          future,
+        },
+      ];
+    }),
+  );
+}
+export const runPreviewCaption =
+  "Solid red: traveled path. Dashed red: selected interval ahead.";
 export function coefficientTrace(
   segments: readonly Segment[],
   crossings: readonly Crossing[],

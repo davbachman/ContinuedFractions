@@ -10,7 +10,11 @@ import {
 import type { DomainFocus } from "./domainFocus";
 import { useSurfaceRotation, rotationHint } from "./useSurfaceRotation";
 import { rollCameraPoint } from "./geometry";
-import type { SelectedRun } from "./selectedRun";
+import {
+  type SelectedRun,
+  playbackRunParts,
+  runPreviewCaption,
+} from "./selectedRun";
 import { useMemo, useState } from "react";
 import {
   apply,
@@ -93,6 +97,11 @@ export function ModularTorus({
     -0.6,
     roll,
     setRoll,
+  );
+  const selectedParts = playbackRunParts(
+    selectedRun?.segments ?? [],
+    alpha,
+    time,
   );
   const active = segments.find((s) => time >= s.start && time <= s.end),
     z = { x: alpha, y: heightAt(time) },
@@ -432,7 +441,7 @@ export function ModularTorus({
                     }))
                   : []),
                 ...(trail ? surfaceTrail : []),
-                ...(selectedRun?.segments.map((s) => ({
+                ...selectedParts.map((s) => ({
                   points: s.points.map((p) =>
                     surfaceProjection(
                       coverSurface(p, coverSheet(s.matrix, lift)),
@@ -441,10 +450,12 @@ export function ModularTorus({
                     ),
                   ),
                   color: visualColors.trail,
-                  width: 4,
-                  selectedRun: selectedRun.term,
+                  width: s.future ? 2 : 4,
+                  dash: s.future ? [4, 4] : [],
+                  futureRun: s.future,
+                  selectedRun: selectedRun?.term,
                   onSelect: () => onSeek((s.start + s.end) / 2),
-                })) ?? []),
+                })),
               ]}
             />
           </>
@@ -488,16 +499,19 @@ export function ModularTorus({
             );
           })}
         {mode === "flat" &&
-          selectedRun?.segments.map((s, i) => (
+          selectedParts.map((s, i) => (
             <path
               key={`selected-${i}`}
-              data-selected-run={selectedRun.term}
+              data-selected-run={selectedRun?.term}
+              data-run-phase={s.future ? "future" : "traveled"}
               d={svgPath(
                 s.points.map((p) => project(p, coverSheet(s.matrix, lift))),
               )}
               fill="none"
               stroke={visualColors.trail}
-              strokeWidth={4}
+              strokeWidth={s.future ? 2 : 4}
+              strokeDasharray={s.future ? "4 4" : undefined}
+              strokeOpacity={s.future ? 0.45 : undefined}
               onClick={() => onSeek((s.start + s.end) / 2)}
             />
           ))}
@@ -542,6 +556,7 @@ export function ModularTorus({
       </svg>
       {mode === "surface" && <p className="rotation-hint">{rotationHint}</p>}
       {(edges || farey) && <DomainEdgeLegend domain={edges} farey={farey} />}
+      {selectedRun && <p className="quotient-caption">{runPreviewCaption}</p>}
       <p className="quotient-caption">
         Sheet {sheet} · outlined domain contains the moving point.
         {domainFocus?.seam ? ` ${domainFocus.seam} seam.` : ""}
@@ -560,7 +575,8 @@ export function ModularTorus({
         </div>
         <p className="quotient-caption">
           Muted fills identify cover sheets. The geodesic stays red; a thicker
-          segment marks the selected coefficient’s interval.
+          segment marks the traveled part of the selected coefficient’s
+          interval.
         </p>
         <p className="quotient-caption">
           Sheet {sheet} · χ(T)=1, χ(S)=3 · one cusp of width 6 · genus 1.{" "}

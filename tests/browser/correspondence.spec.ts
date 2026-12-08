@@ -197,3 +197,75 @@ test("rectangle captions expose exact CF tails and termination without expanding
     "termination",
   );
 });
+
+test("19/27 crosses the center green edge continuously; future surface visits are dashed previews", async ({
+  page,
+}, info) => {
+  await page.goto("/?left=orbifold&right=h2");
+  await number(page, "19/27");
+  const left = pane(page, "Left"),
+    clock = page.getByRole("slider", { name: "Scrub trajectory", exact: true });
+  const crossing = Math.log(2 / Math.sqrt((19 / 27) * (8 / 27)));
+  for (const [view, model] of [
+    ["orbifold", "Folded domain"],
+    ["orbifold", "Schematic 3D"],
+    ["torus", "Flat hexagon"],
+    ["torus", "Torus 3D"],
+  ]) {
+    await page
+      .getByRole("combobox", { name: "Left representation", exact: true })
+      .selectOption(view);
+    await left.getByRole("button", { name: model, exact: true }).click();
+    const point = left.locator("[data-moving-surface-point]");
+    const positions: { x: number; y: number }[] = [];
+    for (const t of [crossing - 0.002, crossing + 0.002, crossing - 0.002]) {
+      await clock.fill(t.toFixed(3));
+      positions.push(
+        await point.evaluate((el) => ({
+          x: Number(el.getAttribute("cx")),
+          y: Number(el.getAttribute("cy")),
+        })),
+      );
+    }
+    expect(
+      Math.hypot(
+        positions[1].x - positions[0].x,
+        positions[1].y - positions[0].y,
+      ),
+    ).toBeLessThan(2);
+    expect(positions[2]).toEqual(positions[0]);
+    await clock.fill("1.58");
+    const future = left.locator(
+      '[data-selected-run="1"][data-run-phase="future"]',
+    );
+    const traveled = left.locator(
+      '[data-selected-run="1"][data-run-phase="traveled"]',
+    );
+    await expect(future.first()).toBeAttached();
+    await expect(traveled.first()).toBeAttached();
+    for (const el of await future.all()) {
+      await expect(el).toHaveAttribute("stroke-dasharray", "4 4");
+      await expect(el).toHaveAttribute("stroke-width", "2");
+      await expect(el).toHaveAttribute("stroke-opacity", "0.45");
+      await expect(el).toHaveAttribute("stroke", "#c7744d");
+    }
+    for (const el of await traveled.all()) {
+      await expect(el).toHaveAttribute("stroke-width", "4");
+      await expect(el).toHaveAttribute("stroke", "#c7744d");
+      expect(await el.getAttribute("stroke-dasharray")).toBeNull();
+    }
+    if (model === "Folded domain") {
+      // The solid selected segment ends at the current point, not at a future seam.
+      const end = await traveled.last().evaluate((el) => {
+        const p = el as SVGPathElement,
+          q = p.getPointAtLength(p.getTotalLength());
+        return { x: q.x, y: q.y };
+      });
+      expect(end.x).toBeCloseTo(Number(await point.getAttribute("cx")), 2);
+      expect(end.y).toBeCloseTo(Number(await point.getAttribute("cy")), 2);
+    }
+    await left.screenshot({
+      path: `test-results/${info.project.name}-${view}-${model.replaceAll(" ", "-")}-future-preview.png`,
+    });
+  }
+});

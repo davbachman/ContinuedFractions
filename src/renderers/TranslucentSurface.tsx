@@ -13,6 +13,7 @@ export type SurfaceLine = {
   onSelect?: (event: MouseEvent<SVGPathElement>) => void;
   trail?: boolean;
   selectedRun?: number;
+  futureRun?: boolean;
 };
 const path = (points: SurfacePoint[]) =>
   points
@@ -138,7 +139,9 @@ export function TranslucentSurface({
           strokeLinecap="round"
         >
           {layer
-            .filter((f) => f.line.selectedRun !== undefined)
+            .filter(
+              (f) => f.line.selectedRun !== undefined && !f.line.futureRun,
+            )
             .map((f) => (
               <path
                 key={f.key}
@@ -155,11 +158,19 @@ export function TranslucentSurface({
             data-farey-sheet={f.line.sheet}
             data-surface-trail={f.line.trail || undefined}
             data-selected-run={f.line.selectedRun}
+            data-run-phase={
+              f.line.selectedRun === undefined
+                ? undefined
+                : f.line.futureRun
+                  ? "future"
+                  : "traveled"
+            }
             data-surface-front={foreground}
             d={path(f.points)}
             fill="none"
             stroke={f.line.color}
             strokeWidth={f.line.width}
+            strokeOpacity={f.line.futureRun ? 0.45 : undefined}
             strokeLinecap={f.dash.length ? "butt" : "round"}
             strokeDasharray={f.dash.join(" ") || undefined}
             strokeDashoffset={f.dash.length ? f.dashOffset : undefined}
