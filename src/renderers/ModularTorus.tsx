@@ -24,13 +24,19 @@ import {
   type Segment,
 } from "../math/modular";
 import {
-  coverHex,
   coverSheet,
   coverSurface,
   embeddedTorus,
   hexCoordinates,
   hexVertex,
 } from "../math/modularTorus";
+import {
+  coverSquare,
+  squareHalfDomains,
+  squareFareyEdges,
+  squareTraceParts,
+  type SquareHalf,
+} from "../math/modularSquare";
 import { heightAt } from "../math/trajectory";
 import {
   DomainEdgeLegend,
@@ -109,13 +115,31 @@ export function ModularTorus({
   const p = apply(matrix, z),
     sheet = coverSheet(matrix, lift),
     v = tangent(matrix, z, { x: 0, y: -z.y });
-  const project = (p: Point, j: number) =>
+  const squareProjection = (p: Point) => ({
+    x: 40 + 300 * p.x,
+    y: 340 - 300 * p.y,
+  });
+  const project = (p: Point, j: number, half?: SquareHalf) =>
     mode === "flat"
-      ? { x: 190 + 155 * coverHex(p, j).x, y: 190 - 155 * coverHex(p, j).y }
+      ? squareProjection(coverSquare(p, j, half))
       : surfaceProjection(coverSurface(p, j), rotation, roll);
   const current = project(p, sheet),
-    moved = project({ x: p.x + v.x * 1e-5, y: p.y + v.y * 1e-5 }, sheet),
+    moved = project(
+      { x: p.x + v.x * 1e-5, y: p.y + v.y * 1e-5 },
+      sheet,
+      p.x < 0 ? "left" : "right",
+    ),
     norm = Math.hypot(moved.x - current.x, moved.y - current.y) || 1;
+  const flatTrail =
+    mode === "flat" && trail
+      ? playbackRunParts(segments, alpha, time)
+          .filter((s) => !s.future)
+          .flatMap((s) => squareTraceParts(s, alpha))
+      : [];
+  const flatSelected =
+    mode === "flat"
+      ? selectedParts.flatMap((s) => squareTraceParts(s, alpha))
+      : [];
   const mesh = useMemo(() => {
     const out: { j: number; points: SurfacePoint[]; depth: number }[] = [];
     for (let j = 0; j < 6; j++)
@@ -237,7 +261,7 @@ export function ModularTorus({
           className={mode === "flat" ? "active" : ""}
           onClick={() => setMode("flat")}
         >
-          Flat hexagon
+          Farey square
         </button>
         <button
           className={mode === "surface" ? "active" : ""}
@@ -301,7 +325,7 @@ export function ModularTorus({
         role="img"
         aria-label={
           mode === "flat"
-            ? "Six-sheet punctured torus hexagon"
+            ? "Six-sheet punctured torus square with two Farey triangles"
             : "Schematic six-sheet punctured torus"
         }
         data-sheet={sheet}
@@ -313,107 +337,111 @@ export function ModularTorus({
       >
         {mode === "flat" ? (
           <>
-            {[0, 1, 2, 3, 4, 5].map((j) => {
-              const a = hexVertex(j),
-                b = hexVertex(j + 1);
-              return (
-                <g key={j}>
-                  <path
-                    d={`M190 190 L${190 + 155 * a.x} ${190 - 155 * a.y} L${190 + 155 * b.x} ${190 - 155 * b.y} Z`}
-                    fill={torusDomainColor(j)}
-                    fillOpacity={0.32}
-                    data-active-sheet={j === sheet}
-                  />
-                  {j === sheet && (
-                    <g fill="none" stroke="#344d43" strokeWidth={2.5}>
-                      {[a, b].map((v, i) => (
-                        <path
-                          key={i}
-                          d={`M${190 + 7 * v.x} ${190 - 7 * v.y} L${190 + 155 * v.x} ${190 - 155 * v.y}`}
-                          strokeDasharray={domainEdgeDash.T.join(" ")}
-                        />
-                      ))}
-                      <path
-                        d={`M${190 + 155 * a.x} ${190 - 155 * a.y} L${190 + 155 * b.x} ${190 - 155 * b.y}`}
-                      />
-                    </g>
-                  )}
-                </g>
-              );
-            })}
+            {squareHalfDomains.map((cell) => (
+              <path
+                key={`${cell.sheet}-${cell.half}`}
+                d={
+                  svgPath(
+                    [cell.cusp, cell.midpoint, cell.center].map(
+                      squareProjection,
+                    ),
+                  ) + "Z"
+                }
+                fill={torusDomainColor(cell.sheet)}
+                fillOpacity={cell.sheet === sheet ? 0.48 : 0.32}
+                data-domain-sheet={cell.sheet}
+                data-active-sheet={cell.sheet === sheet}
+                data-farey-triangle={cell.triangle}
+              />
+            ))}
             {edges &&
-              [0, 1, 2, 3, 4, 5].map((j) => {
-                const a = hexVertex(j),
-                  b = hexVertex(j + 1);
-                return (
-                  <g key={j}>
+              squareHalfDomains
+                .filter((c) => c.half === "left")
+                .map((cell) => (
+                  <g key={cell.sheet} fill="none">
                     <path
                       data-domain-side="T"
-                      d={`M${190 + 7 * a.x} ${190 - 7 * a.y} L${190 + 155 * a.x} ${190 - 155 * a.y}`}
+                      d={svgPath(
+                        [cell.cusp, cell.center].map(squareProjection),
+                      )}
                       stroke={domainEdgeColor.T}
                       strokeDasharray={domainEdgeDash.T.join(" ")}
                       strokeWidth={
                         domainFocus?.seam === "T" &&
-                        (j === sheet || j === (sheet + 1) % 6)
+                        (cell.sheet === sheet || (cell.sheet + 5) % 6 === sheet)
                           ? 5
                           : 2
                       }
                     />
                     <path
                       data-domain-side="S"
-                      d={`M${190 + 155 * a.x} ${190 - 155 * a.y} L${190 + 155 * b.x} ${190 - 155 * b.y}`}
+                      d={svgPath(
+                        [cell.midpoint, cell.center].map(squareProjection),
+                      )}
                       stroke={domainEdgeColor.S}
                       strokeWidth={
-                        domainFocus?.seam === "S" && j === sheet ? 5 : 2
+                        domainFocus?.seam === "S" &&
+                        (cell.sheet === sheet || (cell.sheet + 3) % 6 === sheet)
+                          ? 5
+                          : 2
                       }
                     />
                   </g>
-                );
-              })}
+                ))}
             {farey &&
-              torusFareyRays.map((ray) => (
+              squareFareyEdges.map((edge, i) => (
                 <path
-                  key={ray.sheet}
-                  data-projected-farey-edge={ray.edge}
-                  data-farey-sheet={ray.sheet}
-                  d={svgPath(ray.points.map((p) => project(p, ray.sheet)))}
+                  key={i}
+                  data-projected-farey-edge={edge.edge}
+                  d={svgPath([edge.from, edge.to].map(squareProjection))}
                   fill="none"
                   stroke={fareyEdgeStyle.color}
                   strokeWidth={surfaceFareyWidth}
                 >
                   <title>
-                    Farey edge {ray.edge + 1}: sheets {ray.sheet} and{" "}
-                    {ray.pairedSheet} join across opposite sides
+                    Farey edge {edge.edge + 1}
+                    {edge.edge
+                      ? "; opposite sides identified"
+                      : "; shared diagonal"}
                   </title>
                 </path>
               ))}
-            <circle
-              cx={190}
-              cy={190}
-              r={7}
-              fill="#fbfbf6"
-              stroke="#405e50"
-              strokeDasharray="2 2"
-            />
-            <text x={190} y={211} textAnchor="middle" className="svg-muted">
-              removed cusp
-            </text>
-            {edges &&
-              [0, 1, 2, 3, 4, 5].map((j) => {
-                const a = hexVertex(j),
-                  b = hexVertex(j + 1);
-                return (
-                  <text
-                    key={j}
-                    x={190 + (175 * (a.x + b.x)) / 2}
-                    y={190 - (175 * (a.y + b.y)) / 2}
-                    textAnchor="middle"
-                    className="svg-muted"
-                  >
-                    {["A →", "B →", "C →", "A ←", "B ←", "C ←"][j]}
-                  </text>
-                );
-              })}
+            <g className="svg-muted" textAnchor="middle">
+              <text x={190} y={32}>
+                A →
+              </text>
+              <text x={190} y={360}>
+                A →
+              </text>
+              <text x={23} y={194}>
+                B ↑
+              </text>
+              <text x={357} y={194}>
+                B ↑
+              </text>
+            </g>
+            {[
+              { x: 0, y: 0 },
+              { x: 1, y: 0 },
+              { x: 1, y: 1 },
+              { x: 0, y: 1 },
+            ].map((corner, i) => {
+              const q = squareProjection(corner);
+              return (
+                <circle
+                  key={i}
+                  data-removed-cusp={i}
+                  cx={q.x}
+                  cy={q.y}
+                  r={5}
+                  fill="#fbfbf6"
+                  stroke="#405e50"
+                  strokeDasharray="2 2"
+                >
+                  <title>Same removed puncture</title>
+                </circle>
+              );
+            })}
           </>
         ) : (
           <>
@@ -461,60 +489,77 @@ export function ModularTorus({
           </>
         )}
         {labels &&
-          [0, 1, 2, 3, 4, 5].map((j) => {
-            const a = project({ x: 0.2, y: 1 / 0.65 }, j);
-            return (
-              <text
-                key={j}
-                x={a.x}
-                y={a.y}
-                textAnchor="middle"
-                fill="#163d32"
-                fontSize={13}
-              >
-                T{["⁰", "¹", "²", "³", "⁴", "⁵"][j]}ℱ
-              </text>
-            );
-          })}
-        {mode === "flat" &&
-          trail &&
-          segments.map((s, i) => {
-            const points = s.points.filter((p) => p.time <= time),
-              j = coverSheet(s.matrix, lift);
-            if (time >= s.start && time <= s.end)
-              points.push({ ...apply(s.matrix, z), time });
-            return (
-              <path
-                key={i}
-                d={svgPath(points.map((p) => project(p, j)))}
-                fill="none"
-                stroke={visualColors.trail}
-                strokeWidth={2}
-                onClick={() => onSeek((s.start + Math.min(time, s.end)) / 2)}
-              >
-                <title>
-                  Chart {i + 1}, sheet {j}; select this trajectory interval
-                </title>
-              </path>
-            );
-          })}
-        {mode === "flat" &&
-          selectedParts.map((s, i) => (
-            <path
-              key={`selected-${i}`}
-              data-selected-run={selectedRun?.term}
-              data-run-phase={s.future ? "future" : "traveled"}
-              d={svgPath(
-                s.points.map((p) => project(p, coverSheet(s.matrix, lift))),
-              )}
-              fill="none"
-              stroke={visualColors.trail}
-              strokeWidth={s.future ? 2 : 4}
-              strokeDasharray={s.future ? "4 4" : undefined}
-              strokeOpacity={s.future ? 0.45 : undefined}
-              onClick={() => onSeek((s.start + s.end) / 2)}
-            />
-          ))}
+          (mode === "flat"
+            ? squareHalfDomains.map((cell) => {
+                const a = squareProjection({
+                  x: (cell.cusp.x + cell.midpoint.x + cell.center.x) / 3,
+                  y: (cell.cusp.y + cell.midpoint.y + cell.center.y) / 3,
+                });
+                return (
+                  <text
+                    key={`${cell.sheet}-${cell.half}`}
+                    x={a.x}
+                    y={a.y + 4}
+                    textAnchor="middle"
+                    fill="#163d32"
+                    fontSize={11}
+                  >
+                    T{["⁰", "¹", "²", "³", "⁴", "⁵"][cell.sheet]}ℱ
+                  </text>
+                );
+              })
+            : [0, 1, 2, 3, 4, 5].map((j) => {
+                const a = project({ x: 0.2, y: 1 / 0.65 }, j);
+                return (
+                  <text
+                    key={j}
+                    x={a.x}
+                    y={a.y}
+                    textAnchor="middle"
+                    fill="#163d32"
+                    fontSize={13}
+                  >
+                    T{["⁰", "¹", "²", "³", "⁴", "⁵"][j]}ℱ
+                  </text>
+                );
+              }))}
+        {flatTrail.map((s, i) => (
+          <path
+            key={`trail-${i}`}
+            data-surface-trail="true"
+            data-square-half={s.half}
+            data-square-sheet={coverSheet(s.matrix, lift)}
+            d={svgPath(
+              s.points.map((p) =>
+                project(p, coverSheet(s.matrix, lift), s.half),
+              ),
+            )}
+            fill="none"
+            stroke={visualColors.trail}
+            strokeWidth={2}
+            onClick={() => onSeek((s.start + s.end) / 2)}
+          />
+        ))}
+        {flatSelected.map((s, i) => (
+          <path
+            key={`selected-${i}`}
+            data-selected-run={selectedRun?.term}
+            data-run-phase={s.future ? "future" : "traveled"}
+            data-square-half={s.half}
+            data-square-sheet={coverSheet(s.matrix, lift)}
+            d={svgPath(
+              s.points.map((p) =>
+                project(p, coverSheet(s.matrix, lift), s.half),
+              ),
+            )}
+            fill="none"
+            stroke={visualColors.trail}
+            strokeWidth={s.future ? 2 : 4}
+            strokeDasharray={s.future ? "4 4" : undefined}
+            strokeOpacity={s.future ? 0.45 : undefined}
+            onClick={() => onSeek((s.start + s.end) / 2)}
+          />
+        ))}
         <line
           x1={current.x}
           y1={current.y}
@@ -558,9 +603,14 @@ export function ModularTorus({
       {(edges || farey) && <DomainEdgeLegend domain={edges} farey={farey} />}
       {selectedRun && <p className="quotient-caption">{runPreviewCaption}</p>}
       <p className="quotient-caption">
-        Sheet {sheet} · outlined domain contains the moving point.
+        Sheet {sheet} ·{" "}
+        {mode === "flat"
+          ? "darker pieces contain the moving point’s domain."
+          : "outlined domain contains the moving point."}
         {domainFocus?.seam ? ` ${domainFocus.seam} seam.` : ""}
         {farey && " Three green edges bound two ideal Farey triangles."}
+        {mode === "flat" &&
+          " Opposite sides identify; all four corners are the same removed cusp."}
       </p>
       <details className="workspace-details">
         <summary>About this cover</summary>
@@ -585,14 +635,14 @@ export function ModularTorus({
             : "Same H² trajectory; reverse and seeking preserve its lift."}
         </p>
         <p className="quotient-caption">
-          Opposite outer hexagon edges are identified. This is the commutator
-          cover, not Γ(2). Six full modular domains; twelve reflection
-          triangles. The six green half-edges meet in opposite-side pairs (0
-          with 3, 1 with 4, 2 with 5), forming three ideal edges from the
-          puncture back to itself. They bound two ideal Farey triangles; the
-          blue and orange seams subdivide their interiors. Schematic geometry,
-          not an isometric embedding. The small cutaway truncates the displayed
-          cusp, not the mathematical edges.
+          This is the six-sheeted commutator cover, not Γ(2). The square cuts it
+          along two Farey edges; the third is its diagonal. Each ideal triangle
+          contains six reflection triangles, colored by the same six modular
+          sheets as H² and the 3D torus. Blue T and orange S seams subdivide the
+          triangles. Crossing an outer green side wraps to the opposite side; a
+          path is drawn separately on each side of that cut. The four removed
+          corners represent one cusp of width six. These are schematic displays
+          of the same hyperbolic surface, not isometric Euclidean embeddings.
         </p>
         <FareyCodingExplanation />
         <p className="quotient-caption">

@@ -21,7 +21,7 @@ test("six-sheet cover follows forward and reverse time and survives view changes
     await button(page, "02 Modular quotient").click();
   await button(page, "Punctured torus").click();
   const flat = page.getByRole("img", {
-    name: "Six-sheet punctured torus hexagon",
+    name: "Six-sheet punctured torus square with two Farey triangles",
   });
   await expect(flat).toBeVisible();
   await page.getByRole("slider", { name: "Scrub trajectory" }).fill("5");

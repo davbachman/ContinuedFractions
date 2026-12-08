@@ -160,7 +160,7 @@ for (const view of ["h2", "farey", "orbifold", "torus"]) {
         .click();
       if (view === "torus")
         await right
-          .getByRole("button", { name: "Flat hexagon", exact: true })
+          .getByRole("button", { name: "Farey square", exact: true })
           .click();
       // Exercise the existing chart-path selection handler independently of camera occlusion.
       await right

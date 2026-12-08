@@ -17,7 +17,7 @@ test("independent green edges in all four surface models preserve state and matc
   const green = (p: ReturnType<typeof pane>) =>
     p.locator("path[data-projected-farey-edge]");
   await expect(green(orbifold)).toHaveCount(1);
-  await expect(green(torus)).toHaveCount(6);
+  await expect(green(torus)).toHaveCount(5);
   for (const p of [orbifold, torus]) {
     await expect(green(p).first()).toHaveAttribute(
       "stroke",
@@ -48,11 +48,11 @@ test("independent green edges in all four surface models preserve state and matc
     time = await scrub.inputValue();
   await orbifold.getByLabel("Farey edges", { exact: true }).uncheck();
   await expect(green(orbifold)).toHaveCount(0);
-  await expect(green(torus)).toHaveCount(6);
+  await expect(green(torus)).toHaveCount(5);
   await expect(orbifold.locator('[data-domain-side="T"]')).toHaveCount(1);
   await torus.getByLabel("Domain edges", { exact: true }).uncheck();
   await expect(torus.locator("[data-domain-side]")).toHaveCount(0);
-  await expect(green(torus)).toHaveCount(6);
+  await expect(green(torus)).toHaveCount(5);
   await orbifold.getByLabel("Farey edges", { exact: true }).check();
   await torus.getByLabel("Domain edges", { exact: true }).check();
   await page.screenshot({
@@ -245,7 +245,7 @@ for (const view of ["h2", "farey"]) {
       torus.locator("[data-projected-farey-edge]").first(),
     ).toHaveAttribute("stroke", fareyEdgeStyle.color);
     await plane.getByLabel("Farey edges", { exact: true }).uncheck();
-    await expect(torus.locator("[data-projected-farey-edge]")).toHaveCount(6);
+    await expect(torus.locator("[data-projected-farey-edge]")).toHaveCount(5);
     await plane.getByLabel("Farey edges", { exact: true }).check();
     await page.screenshot({
       path: `test-results/${info.project.name}-${view}-projected-farey.png`,

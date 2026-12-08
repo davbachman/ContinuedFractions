@@ -209,7 +209,7 @@ test("19/27 crosses the center green edge continuously; future surface visits ar
   for (const [view, model] of [
     ["orbifold", "Folded domain"],
     ["orbifold", "Schematic 3D"],
-    ["torus", "Flat hexagon"],
+    ["torus", "Farey square"],
     ["torus", "Torus 3D"],
   ]) {
     await page
@@ -227,10 +227,12 @@ test("19/27 crosses the center green edge continuously; future surface visits ar
         })),
       );
     }
+    const delta = (d: number) =>
+      model === "Farey square" ? d - 300 * Math.round(d / 300) : d;
     expect(
       Math.hypot(
-        positions[1].x - positions[0].x,
-        positions[1].y - positions[0].y,
+        delta(positions[1].x - positions[0].x),
+        delta(positions[1].y - positions[0].y),
       ),
     ).toBeLessThan(2);
     expect(positions[2]).toEqual(positions[0]);
