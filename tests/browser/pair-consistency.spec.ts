@@ -138,6 +138,10 @@ test("semantic colors and plane fills remain consistent across surface partners"
       visualColors.point,
     );
   }
+  await page
+    .getByRole("region", { name: "Left representation", exact: true })
+    .getByLabel("Modular domains", { exact: true })
+    .check();
   const fills = page.locator("[data-disk-domains] path");
   expect(await fills.count()).toBeGreaterThan(0);
   for (const c of await fills.evaluateAll((ns) => [

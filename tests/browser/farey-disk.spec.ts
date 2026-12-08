@@ -6,6 +6,12 @@ const disk = (page: Page) =>
 test.beforeEach(async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/?left=h2&right=farey");
+  await pane(page, "Left")
+    .getByLabel("Modular domains", { exact: true })
+    .check();
+  await pane(page, "Right")
+    .getByLabel("Modular domains", { exact: true })
+    .check();
 });
 
 test("point-centered disk moves continuously with H² and preserves colors, frozen camera, reverse seeking and α", async ({

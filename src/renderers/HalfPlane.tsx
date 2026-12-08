@@ -218,7 +218,7 @@ export function HalfPlane({
     };
     const geometry = visibleFarey(min, max, scale);
     const tiles =
-      torusLift === undefined && !domainFocus
+      !scene.overlays.modular || (torusLift === undefined && !domainFocus)
         ? []
         : visibleTorusDomains(
             geometry,
@@ -235,7 +235,10 @@ export function HalfPlane({
     ctx.rect(0, 0, size.width, bottom);
     ctx.clip();
     const triangles =
-      colorFarey && torusLift === undefined && scene.overlays.farey
+      scene.overlays.modular &&
+      colorFarey &&
+      torusLift === undefined &&
+      scene.overlays.farey
         ? visibleFareyTriangles(geometry, min, max)
         : [];
     node.dataset.fareyTriangleCount = String(triangles.length);

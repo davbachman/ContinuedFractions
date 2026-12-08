@@ -92,10 +92,10 @@ test("Farey square preserves sheet colors, lifts, selected runs and wrapped play
   await left.getByRole("button", { name: "Farey square", exact: true }).click();
   await expect(point).toHaveAttribute("cx", position.x!);
   await expect(point).toHaveAttribute("cy", position.y!);
-  await left.getByLabel("Domain edges", { exact: true }).uncheck();
+  await left.getByLabel("Modular domains", { exact: true }).uncheck();
   await expect(left.locator("[data-domain-side]")).toHaveCount(0);
   await expect(left.locator("[data-projected-farey-edge]")).toHaveCount(5);
-  await left.getByLabel("Domain edges", { exact: true }).check();
+  await left.getByLabel("Modular domains", { exact: true }).check();
   await left.getByLabel("Farey edges", { exact: true }).uncheck();
   await expect(left.locator("[data-projected-farey-edge]")).toHaveCount(0);
   await left.getByLabel("Farey edges", { exact: true }).check();

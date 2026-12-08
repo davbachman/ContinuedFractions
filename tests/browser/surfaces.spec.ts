@@ -113,7 +113,10 @@ test("domain colors agree across the half-plane and filled translucent quotient 
   await torus.screenshot({
     path: `test-results/${info.project.name}-solid-torus.png`,
   });
-  await page.getByLabel("Domain edges", { exact: true }).uncheck();
+  await torus
+    .locator("..")
+    .getByLabel("Modular domains", { exact: true })
+    .uncheck();
   await expect(torus.locator("[data-domain-side]")).toHaveCount(0);
   await expect(page.getByLabel("ENDPOINT α")).toHaveValue("5/13");
 });

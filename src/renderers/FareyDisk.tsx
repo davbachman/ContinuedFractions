@@ -162,12 +162,12 @@ export function FareyDisk({
   }, [neighborhood, spec, camera]);
   const domains = useMemo(
     () =>
-      overlays.modular || torusLift !== undefined || domainFocus !== undefined
+      overlays.modular
         ? neighborhood.triangles.flatMap((t) =>
             diskDomains(t, camera, torusLift),
           )
         : [],
-    [neighborhood, camera, overlays.modular, torusLift, domainFocus],
+    [neighborhood, camera, overlays.modular, torusLift],
   );
   const endpoint = projection.vertex(target);
   const point = moving ? projection.point(moving) : null;
@@ -311,7 +311,7 @@ export function FareyDisk({
         data-triangle-color={fareyTriangleColor(tri)}
       >
         <circle cx={190} cy={185} r={145} fill="#fbfbf6" stroke="#b5c3aa" />
-        {overlays.farey && torusLift === undefined && (
+        {overlays.modular && overlays.farey && torusLift === undefined && (
           <g
             transform={transform}
             pointerEvents="none"
@@ -328,7 +328,7 @@ export function FareyDisk({
             ))}
           </g>
         )}
-        {torusLift !== undefined && (
+        {overlays.modular && torusLift !== undefined && (
           <g
             transform={transform}
             pointerEvents="none"

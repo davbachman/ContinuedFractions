@@ -39,6 +39,11 @@ test("H² domain fills match both torus models and the selected cover lift", asy
     .click();
   await showPlane();
   await expect(plane).toHaveAttribute("data-torus-lift", "0");
+  await expect(plane).toHaveAttribute("data-torus-domain-count", "0");
+  await page
+    .locator(".overlay-bar")
+    .getByLabel("Modular domains", { exact: true })
+    .check();
   expect(
     Number(await plane.getAttribute("data-torus-domain-count")),
   ).toBeGreaterThan(20);
@@ -51,9 +56,7 @@ test("H² domain fills match both torus models and the selected cover lift", asy
     .slice(0, 3)
     .forEach((v, i) => expect(Math.abs(v - expected[i])).toBeLessThan(4));
   expect(original[3]).toBeCloseTo(66, 0);
-  await page
-    .getByRole("checkbox", { name: "Modular domains", exact: true })
-    .check();
+
   await plane.screenshot({
     path: `test-results/${info.project.name}-torus-domain-fills.png`,
   });

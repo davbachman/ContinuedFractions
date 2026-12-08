@@ -277,7 +277,7 @@ export function ModularTorus({
             checked={edges}
             onChange={(e) => setEdges(e.target.checked)}
           />
-          Domain edges
+          Modular domains
         </label>
         <label>
           <input
@@ -299,6 +299,7 @@ export function ModularTorus({
           <input
             type="checkbox"
             checked={labels}
+            disabled={!edges}
             onChange={(e) => setLabels(e.target.checked)}
           />
           Sheet labels
@@ -347,8 +348,8 @@ export function ModularTorus({
                     ),
                   ) + "Z"
                 }
-                fill={torusDomainColor(cell.sheet)}
-                fillOpacity={cell.sheet === sheet ? 0.48 : 0.32}
+                fill={edges ? torusDomainColor(cell.sheet) : "#e3e9df"}
+                fillOpacity={edges && cell.sheet === sheet ? 0.48 : 0.32}
                 data-domain-sheet={cell.sheet}
                 data-active-sheet={cell.sheet === sheet}
                 data-farey-triangle={cell.triangle}
@@ -448,11 +449,10 @@ export function ModularTorus({
             <TranslucentSurface
               faces={mesh.map((cell) => ({
                 points: cell.points,
-                color: torusDomainColor(cell.j),
+                color: edges ? torusDomainColor(cell.j) : "#b6cbb2",
               }))}
               lines={[
-                ...(edges ? surfaceEdges : []),
-                ...activeBoundary,
+                ...(edges ? [...surfaceEdges, ...activeBoundary] : []),
                 ...(farey
                   ? torusFareyRays.map((ray) => ({
                       fareyEdge: ray.edge,
@@ -489,6 +489,7 @@ export function ModularTorus({
           </>
         )}
         {labels &&
+          edges &&
           (mode === "flat"
             ? squareHalfDomains.map((cell) => {
                 const a = squareProjection({
@@ -604,9 +605,11 @@ export function ModularTorus({
       {selectedRun && <p className="quotient-caption">{runPreviewCaption}</p>}
       <p className="quotient-caption">
         Sheet {sheet} ·{" "}
-        {mode === "flat"
-          ? "darker pieces contain the moving point’s domain."
-          : "outlined domain contains the moving point."}
+        {!edges
+          ? "modular domains hidden."
+          : mode === "flat"
+            ? "darker pieces contain the moving point’s domain."
+            : "outlined domain contains the moving point."}
         {domainFocus?.seam ? ` ${domainFocus.seam} seam.` : ""}
         {farey && " Three green edges bound two ideal Farey triangles."}
         {mode === "flat" &&
@@ -614,19 +617,21 @@ export function ModularTorus({
       </p>
       <details className="workspace-details">
         <summary>About this cover</summary>
-        <div className="domain-edge-legend" aria-label="Cover sheet colors">
-          <span>Cover sheets</span>
-          {[0, 1, 2, 3, 4, 5].map((j) => (
-            <span key={j}>
-              <i style={{ background: torusDomainColor(j) }} />
-              {j}
-            </span>
-          ))}
-        </div>
+        {edges && (
+          <div className="domain-edge-legend" aria-label="Cover sheet colors">
+            <span>Cover sheets</span>
+            {[0, 1, 2, 3, 4, 5].map((j) => (
+              <span key={j}>
+                <i style={{ background: torusDomainColor(j) }} />
+                {j}
+              </span>
+            ))}
+          </div>
+        )}
         <p className="quotient-caption">
-          Muted fills identify cover sheets. The geodesic stays red; a thicker
-          segment marks the traveled part of the selected coefficient’s
-          interval.
+          When modular domains are shown, muted fills identify cover sheets. The
+          geodesic stays red; a thicker segment marks the traveled part of the
+          selected coefficient’s interval.
         </p>
         <p className="quotient-caption">
           Sheet {sheet} · χ(T)=1, χ(S)=3 · one cusp of width 6 · genus 1.{" "}

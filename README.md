@@ -89,7 +89,7 @@ The **Marked rational tangle** panel shares the exact number and undo history wi
 
 View choices, diagram zoom, and camera angles are session UI settings. Scene JSON and shared links preserve the exact number and signed operation word, including zero and infinity. No external diagrams or mesh assets are required.
 
-When **Punctured torus** is selected, the H² viewer lightly fills modular-domain copies with the matching six sheet colors in both the Farey square and 3D surface modes. Changing **Cover lift** updates the plane colors to match the selected lift; switching back to **Modular orbifold** removes these fills. The **Modular domains** checkbox independently controls domain edges.
+When **Punctured torus** is selected, the H² viewer lightly fills modular-domain copies with the matching six sheet colors in both the Farey square and 3D surface modes. Changing **Cover lift** updates the plane colors to match the selected lift; switching back to **Modular orbifold** removes these fills. The **Modular domains** checkbox controls both the domain fills and seams in its view. Turning it off removes background triangle colors in H² and the disk; the torus square and 3D model use a neutral surface without sheet labels. Farey edges and the red trajectory remain independently visible.
 
 ## Poincare Disk and marked torus edge flips
 

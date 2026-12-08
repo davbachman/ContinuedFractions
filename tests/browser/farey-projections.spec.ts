@@ -50,11 +50,11 @@ test("independent green edges in all four surface models preserve state and matc
   await expect(green(orbifold)).toHaveCount(0);
   await expect(green(torus)).toHaveCount(5);
   await expect(orbifold.locator('[data-domain-side="T"]')).toHaveCount(1);
-  await torus.getByLabel("Domain edges", { exact: true }).uncheck();
+  await torus.getByLabel("Modular domains", { exact: true }).uncheck();
   await expect(torus.locator("[data-domain-side]")).toHaveCount(0);
   await expect(green(torus)).toHaveCount(5);
   await orbifold.getByLabel("Farey edges", { exact: true }).check();
-  await torus.getByLabel("Domain edges", { exact: true }).check();
+  await torus.getByLabel("Modular domains", { exact: true }).check();
   await page.screenshot({
     path: `test-results/${info.project.name}-farey-flat-surfaces.png`,
     fullPage: true,
