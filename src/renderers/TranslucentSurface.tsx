@@ -1,4 +1,5 @@
 import type { MouseEvent } from "react";
+import { domainEdgeDash } from "./domainEdges";
 export type SurfacePoint = { x: number; y: number; depth: number };
 export type SurfaceFace = { points: SurfacePoint[]; color: string };
 export type SurfaceLine = {
@@ -6,6 +7,7 @@ export type SurfaceLine = {
   color: string;
   width: number;
   side?: "T" | "S";
+  dash?: readonly number[];
   fareyEdge?: number;
   sheet?: number;
   onSelect?: (event: MouseEvent<SVGPathElement>) => void;
@@ -84,10 +86,16 @@ export function TranslucentSurface({
     }
     return p.depth >= depth - 0.025;
   };
-  const fragments = lines.flatMap((line, i) =>
-    line.points.slice(1).flatMap((b, j) => {
+  const samples = lines.flatMap((line, i) => {
+    // Keep dash phase in projected arc length across tessellation and depth splits.
+    const dash = line.dash ?? (line.side ? domainEdgeDash[line.side] : []);
+    let distance = 0;
+    return line.points.slice(1).flatMap((b, j) => {
       const a = line.points[j],
-        steps = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) / 3));
+        length = Math.hypot(b.x - a.x, b.y - a.y),
+        start = distance,
+        steps = Math.max(1, Math.ceil(length / 3));
+      distance += length;
       return Array.from({ length: steps }, (_, k) => {
         const at = (t: number) => ({
           x: a.x + (b.x - a.x) * t,
@@ -99,12 +107,23 @@ export function TranslucentSurface({
         return {
           front: front(at((k + 0.5) / steps)),
           key: `${i}-${j}-${k}`,
+          dash,
+          dashOffset: -(start + (length * k) / steps),
           line,
           points: [p, q],
         };
       });
-    }),
-  );
+    });
+  });
+  // Paint each uninterrupted front/back run as one path. Separate butt-capped
+  // sample strokes leave antialiasing pinholes inside otherwise continuous dashes.
+  const fragments: typeof samples = [];
+  for (const sample of samples) {
+    const previous = fragments.at(-1);
+    if (previous?.line === sample.line && previous.front === sample.front)
+      previous.points.push(sample.points[1]);
+    else fragments.push(sample);
+  }
   const curves = (foreground: boolean) => {
     const layer = fragments.filter((f) => f.front === foreground);
     // Draw every halo before the colored strokes; per-fragment halos would
@@ -141,7 +160,9 @@ export function TranslucentSurface({
             fill="none"
             stroke={f.line.color}
             strokeWidth={f.line.width}
-            strokeLinecap="round"
+            strokeLinecap={f.dash.length ? "butt" : "round"}
+            strokeDasharray={f.dash.join(" ") || undefined}
+            strokeDashoffset={f.dash.length ? f.dashOffset : undefined}
             onClick={f.line.onSelect}
           />
         ))}

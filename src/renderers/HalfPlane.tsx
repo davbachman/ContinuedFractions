@@ -18,7 +18,7 @@ import { type Scene } from "../state";
 import { approximate, convergents, terms } from "../math/continuedFraction";
 import { visibleFarey, type Crossing } from "../math/farey";
 import { rational, label, value, type Rational, snap } from "../math/rational";
-import { domainEdgeColor } from "./domainEdges";
+import { domainEdgeColor, domainEdgeDash } from "./domainEdges";
 import { visibleModularArcs } from "./modularGeometry";
 import { torusDomainColor, visibleTorusDomains } from "./torusDomains";
 import { cameraScale, endpointAtPointer, zoomFromVerticalDrag } from "./camera";
@@ -288,6 +288,7 @@ export function HalfPlane({
           ctx.strokeStyle =
             domainFocus.seam === side ? domainEdgeColor[side] : "#344d43";
           ctx.lineWidth = domainFocus.seam === side ? 5 : 2.5;
+          ctx.setLineDash(domainEdgeDash[side]);
           ctx.stroke();
         }
         ctx.restore();
@@ -400,6 +401,7 @@ export function HalfPlane({
     ctx.lineWidth = 1.35;
     for (const arc of modularArcs) {
       ctx.strokeStyle = domainEdgeColor[arc.side];
+      ctx.setLineDash(domainEdgeDash[arc.side]);
       ctx.beginPath();
       if (arc.kind === "vertical") {
         ctx.moveTo(X(arc.x), Y(arc.low));
@@ -409,6 +411,7 @@ export function HalfPlane({
       }
       ctx.stroke();
     }
+    ctx.setLineDash([]);
     if (triangulation) {
       if (flipPath)
         triangulation.forEach((_, i) => {

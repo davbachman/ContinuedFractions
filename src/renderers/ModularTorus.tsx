@@ -28,7 +28,11 @@ import {
   hexVertex,
 } from "../math/modularTorus";
 import { heightAt } from "../math/trajectory";
-import { DomainEdgeLegend, domainEdgeColor } from "./domainEdges";
+import {
+  DomainEdgeLegend,
+  domainEdgeColor,
+  domainEdgeDash,
+} from "./domainEdges";
 import {
   TranslucentSurface,
   type SurfacePoint,
@@ -176,13 +180,14 @@ export function ModularTorus({
       b,
       { x: 0.045 * b.x, y: 0.045 * b.y },
     ];
-    const u = corners[edge],
-      v = corners[(edge + 1) % 4];
+    const u = corners[edge === 2 ? 3 : edge],
+      v = corners[edge === 2 ? 2 : (edge + 1) % 4];
     const side = edge === 3 ? undefined : edge === 1 ? "S" : "T";
     return {
       color:
         side && domainFocus?.seam === side ? domainEdgeColor[side] : "#344d43",
       width: side && domainFocus?.seam === side ? 5 : 2.5,
+      dash: side ? domainEdgeDash[side] : undefined,
       points: Array.from({ length: 49 }, (_, i) =>
         surfaceProjection(
           embeddedTorus(
@@ -303,15 +308,28 @@ export function ModularTorus({
               const a = hexVertex(j),
                 b = hexVertex(j + 1);
               return (
-                <path
-                  key={j}
-                  d={`M190 190 L${190 + 155 * a.x} ${190 - 155 * a.y} L${190 + 155 * b.x} ${190 - 155 * b.y} Z`}
-                  fill={torusDomainColor(j)}
-                  fillOpacity={0.32}
-                  data-active-sheet={j === sheet}
-                  stroke={j === sheet ? "#344d43" : "none"}
-                  strokeWidth={2.5}
-                />
+                <g key={j}>
+                  <path
+                    d={`M190 190 L${190 + 155 * a.x} ${190 - 155 * a.y} L${190 + 155 * b.x} ${190 - 155 * b.y} Z`}
+                    fill={torusDomainColor(j)}
+                    fillOpacity={0.32}
+                    data-active-sheet={j === sheet}
+                  />
+                  {j === sheet && (
+                    <g fill="none" stroke="#344d43" strokeWidth={2.5}>
+                      {[a, b].map((v, i) => (
+                        <path
+                          key={i}
+                          d={`M${190 + 7 * v.x} ${190 - 7 * v.y} L${190 + 155 * v.x} ${190 - 155 * v.y}`}
+                          strokeDasharray={domainEdgeDash.T.join(" ")}
+                        />
+                      ))}
+                      <path
+                        d={`M${190 + 155 * a.x} ${190 - 155 * a.y} L${190 + 155 * b.x} ${190 - 155 * b.y}`}
+                      />
+                    </g>
+                  )}
+                </g>
               );
             })}
             {edges &&
@@ -324,6 +342,7 @@ export function ModularTorus({
                       data-domain-side="T"
                       d={`M${190 + 7 * a.x} ${190 - 7 * a.y} L${190 + 155 * a.x} ${190 - 155 * a.y}`}
                       stroke={domainEdgeColor.T}
+                      strokeDasharray={domainEdgeDash.T.join(" ")}
                       strokeWidth={
                         domainFocus?.seam === "T" &&
                         (j === sheet || j === (sheet + 1) % 6)

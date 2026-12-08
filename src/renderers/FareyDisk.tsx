@@ -43,7 +43,7 @@ import { rational } from "../math/rational";
 import { endpointAtPointer, zoomFromVerticalDrag } from "./camera";
 import type { Overlays } from "../state";
 import { diskDomains } from "./diskDomains";
-import { domainEdgeColor } from "./domainEdges";
+import { domainEdgeColor, domainEdgeDash } from "./domainEdges";
 import { torusDomainColor } from "./torusDomains";
 import type { Rational } from "../math/rational";
 export type DiskOptions = {
@@ -392,6 +392,9 @@ export function FareyDisk({
                               : "#344d43"
                           }
                           strokeWidth={domainFocus.seam === side ? 5 : 2.5}
+                          strokeDasharray={
+                            domainEdgeDash[side].join(" ") || undefined
+                          }
                           vectorEffect="non-scaling-stroke"
                         />
                       ),
@@ -419,7 +422,11 @@ export function FareyDisk({
                     <path
                       key={`${i}${side}`}
                       d={path}
+                      data-domain-side={side}
                       stroke={domainEdgeColor[side]}
+                      strokeDasharray={
+                        domainEdgeDash[side].join(" ") || undefined
+                      }
                       strokeWidth="1.2"
                       vectorEffect="non-scaling-stroke"
                     />

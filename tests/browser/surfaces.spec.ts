@@ -85,7 +85,7 @@ test("domain colors agree across the half-plane and filled translucent quotient 
     "0.78",
   );
   for (const [side, color] of [
-    ["T", "#0072b2"],
+    ["T", "#56B4E9"],
     ["S", "#d55e00"],
   ])
     await expect(

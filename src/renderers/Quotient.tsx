@@ -13,7 +13,11 @@ import type { SelectedRun } from "./selectedRun";
 import { useMemo, useState, useId, type MouseEvent } from "react";
 import { type Segment, apply, tangent, reduce } from "../math/modular";
 import { heightAt } from "../math/trajectory";
-import { DomainEdgeLegend, domainEdgeColor } from "./domainEdges";
+import {
+  DomainEdgeLegend,
+  domainEdgeColor,
+  domainEdgeDash,
+} from "./domainEdges";
 import {
   TranslucentSurface,
   type SurfaceFace,
@@ -219,7 +223,7 @@ export function Quotient({
                 stroke={domainEdgeColor.T}
                 data-domain-side="T"
                 strokeWidth={domainFocus?.seam === "T" ? 5 : 2}
-                strokeDasharray="6 4"
+                strokeDasharray={domainEdgeDash.T.join(" ")}
                 fill="none"
               />
               <path

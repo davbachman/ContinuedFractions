@@ -28,6 +28,14 @@ test("independent green edges in all four surface models preserve state and matc
       await expect(
         p.locator(`[data-domain-side="${side}"]`).first(),
       ).toHaveAttribute("stroke", domainEdgeColor[side]);
+    await expect(p.locator('[data-domain-side="T"]').first()).toHaveAttribute(
+      "stroke-dasharray",
+      "6 4",
+    );
+    await expect(
+      p.locator('[data-domain-side="S"]').first(),
+    ).not.toHaveAttribute("stroke-dasharray");
+    await expect(green(p).first()).not.toHaveAttribute("stroke-dasharray");
     await expect(p.locator(".domain-edge-legend").first()).toContainText(
       "Farey edges",
     );
@@ -71,6 +79,19 @@ test("independent green edges in all four surface models preserve state and matc
       "stroke",
       fareyEdgeStyle.color,
     );
+    const tSeams = p.locator('[data-domain-side="T"]');
+    await expect(tSeams.first()).toHaveAttribute("stroke", "#56B4E9");
+    await expect(tSeams.first()).toHaveAttribute("stroke-dasharray", "6 4");
+    expect(
+      await tSeams.evaluateAll(
+        (els) =>
+          new Set(els.map((e) => e.getAttribute("stroke-dashoffset"))).size,
+      ),
+    ).toBeGreaterThan(1);
+    await expect(
+      p.locator('[data-domain-side="S"]').first(),
+    ).not.toHaveAttribute("stroke-dasharray");
+    await expect(green(p).first()).not.toHaveAttribute("stroke-dasharray");
     await model.press("Home");
     await p.getByLabel("Farey edges", { exact: true }).uncheck();
     await expect(green(p)).toHaveCount(0);
@@ -185,6 +206,15 @@ for (const view of ["h2", "farey"]) {
       plane.getByLabel("Modular domains", { exact: true }),
     ).toBeChecked();
     if (view === "farey") {
+      await expect(
+        plane.locator('[data-domain-side="T"]').first(),
+      ).toHaveAttribute("stroke", "#56B4E9");
+      await expect(
+        plane.locator('[data-domain-side="T"]').first(),
+      ).toHaveAttribute("stroke-dasharray", "6 4");
+      await expect(
+        plane.locator('[data-domain-side="S"]').first(),
+      ).not.toHaveAttribute("stroke-dasharray");
       await expect(plane.locator("[data-disk-farey]")).toHaveAttribute(
         "stroke",
         fareyEdgeStyle.color,
