@@ -20,6 +20,7 @@ import { visibleFarey, type Crossing } from "../math/farey";
 import { rational, label, value, type Rational, snap } from "../math/rational";
 import { domainEdgeColor, domainEdgeDash } from "./domainEdges";
 import { visibleModularArcs } from "./modularGeometry";
+import { visibleArcParts } from "./visibleArc";
 import { torusDomainColor, visibleTorusDomains } from "./torusDomains";
 import { cameraScale, endpointAtPointer, zoomFromVerticalDrag } from "./camera";
 import { triangleCenter } from "./fareyDisk";
@@ -187,6 +188,34 @@ export function HalfPlane({
       Y = (y: number) => bottom - y * scale,
       min = toWorld(0),
       max = toWorld(size.width);
+    const strokeArc = (x: number, radius: number, from: number, to: number) => {
+      const margin = (ctx.lineWidth + 2) / scale;
+      const dashPeriod = ctx.getLineDash().reduce((sum, n) => sum + n, 0);
+      for (const part of visibleArcParts(
+        x,
+        radius,
+        from,
+        to,
+        min - margin,
+        max + margin,
+        (bottom + 4) / scale,
+      )) {
+        ctx.beginPath();
+        ctx.lineDashOffset = dashPeriod
+          ? (part.offset * scale) % dashPeriod
+          : 0;
+        ctx.arc(
+          X(x),
+          bottom,
+          radius * scale,
+          -part.from,
+          -part.to,
+          part.to > part.from,
+        );
+        ctx.stroke();
+      }
+      ctx.lineDashOffset = 0;
+    };
     const geometry = visibleFarey(min, max, scale);
     const tiles =
       torusLift === undefined && !domainFocus
@@ -245,24 +274,24 @@ export function HalfPlane({
     }
     ctx.globalAlpha = DOMAIN_FILL_OPACITY;
     for (const tile of tiles) {
-      ctx.beginPath();
-      tile.boundaries.forEach((boundary, i) => {
-        if (boundary.kind === "line") {
-          if (i === 0) ctx.moveTo(X(boundary.from.x), Y(boundary.from.y));
-          else ctx.lineTo(X(boundary.from.x), Y(boundary.from.y));
-          ctx.lineTo(X(boundary.to.x), Y(boundary.to.y));
-        } else {
-          const { x, radius, from, to } = boundary;
-          if (i === 0)
-            ctx.moveTo(
-              X(x + radius * Math.cos(from)),
-              Y(radius * Math.sin(from)),
-            );
-          ctx.arc(X(x), bottom, radius * scale, -from, -to, to > from);
-        }
-      });
-      ctx.closePath();
       if (torusLift !== undefined) {
+        ctx.beginPath();
+        tile.boundaries.forEach((boundary, i) => {
+          if (boundary.kind === "line") {
+            if (i === 0) ctx.moveTo(X(boundary.from.x), Y(boundary.from.y));
+            else ctx.lineTo(X(boundary.from.x), Y(boundary.from.y));
+            ctx.lineTo(X(boundary.to.x), Y(boundary.to.y));
+          } else {
+            const { x, radius, from, to } = boundary;
+            if (i === 0)
+              ctx.moveTo(
+                X(x + radius * Math.cos(from)),
+                Y(radius * Math.sin(from)),
+              );
+            ctx.arc(X(x), bottom, radius * scale, -from, -to, to > from);
+          }
+        });
+        ctx.closePath();
         ctx.fillStyle = torusDomainColor(tile.sheet);
         ctx.fill();
       }
@@ -272,24 +301,16 @@ export function HalfPlane({
         for (const index of [0, 2]) {
           const b = tile.boundaries[index],
             side = index === 0 ? "S" : "T";
-          ctx.beginPath();
-          if (b.kind === "line") {
-            ctx.moveTo(X(b.from.x), Y(b.from.y));
-            ctx.lineTo(X(b.to.x), Y(b.to.y));
-          } else
-            ctx.arc(
-              X(b.x),
-              bottom,
-              b.radius * scale,
-              -b.from,
-              -b.to,
-              b.to > b.from,
-            );
           ctx.strokeStyle =
             domainFocus.seam === side ? domainEdgeColor[side] : "#344d43";
           ctx.lineWidth = domainFocus.seam === side ? 5 : 2.5;
           ctx.setLineDash(domainEdgeDash[side]);
-          ctx.stroke();
+          ctx.beginPath();
+          if (b.kind === "line") {
+            ctx.moveTo(X(b.from.x), Y(b.from.y));
+            ctx.lineTo(X(b.to.x), Y(b.to.y));
+            ctx.stroke();
+          } else strokeArc(b.x, b.radius, b.from, b.to);
         }
         ctx.restore();
       }
@@ -331,13 +352,9 @@ export function HalfPlane({
         draw(triangulation, fareyEdgeStyle.currentColor);
     }
     const edge = (l: number, r: number, color: string, width = 1) => {
-      const radius = ((r - l) * scale) / 2,
-        cx = X((l + r) / 2);
-      ctx.beginPath();
-      ctx.arc(cx, bottom, radius, Math.PI, 2 * Math.PI);
       ctx.strokeStyle = color;
       ctx.lineWidth = width;
-      ctx.stroke();
+      strokeArc((l + r) / 2, (r - l) / 2, Math.PI, 0);
     };
     if (scene.overlays.ford) {
       const rationals = new Map<string, Rational>();
@@ -406,10 +423,8 @@ export function HalfPlane({
       if (arc.kind === "vertical") {
         ctx.moveTo(X(arc.x), Y(arc.low));
         ctx.lineTo(X(arc.x), Y(Math.min(arc.high, bottom / scale)));
-      } else {
-        ctx.arc(X(arc.x), bottom, arc.radius * scale, -arc.high, -arc.low);
-      }
-      ctx.stroke();
+        ctx.stroke();
+      } else strokeArc(arc.x, arc.radius, arc.high, arc.low);
     }
     ctx.setLineDash([]);
     if (triangulation) {
